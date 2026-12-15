@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       play_notes_en_us:
-        description: "Google Play What's new (required for a new release; leave blank for recovery)"
+        description: "Google Play What's new (required for new releases). Use • or \\n for new lines. Leave blank for recovery."
         required: false
         type: string
       recovery_play_run_id:
@@ -51,6 +51,9 @@ jobs:
           PLAY_NOTES_EN_US: ${{ inputs.play_notes_en_us }}
         run: |
           mkdir -p dist/whatsnew
+          # The dispatch form can flatten pasted bullet lists into one line.
+          PLAY_NOTES_EN_US=$(printf '%s' "$PLAY_NOTES_EN_US" |
+            perl -pe 's/\r$//; s/\\n/\n/g; s/(\S)[ \t]*•/$1\n•/g')
           if [[ -z "${PLAY_NOTES_EN_US//[[:space:]]/}" ]]; then
             echo "Google Play release notes are empty."
             exit 1
