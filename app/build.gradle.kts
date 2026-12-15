@@ -14,8 +14,8 @@ android {
         applicationId = "com.ah.taplock"
         minSdk = 31
         targetSdk = 37
-        versionCode = 23
-        versionName = "1.18"
+        versionCode = 24
+        versionName = "1.19"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
