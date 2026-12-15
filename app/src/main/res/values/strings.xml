@@ -38,8 +38,9 @@
     <string name="agree">Agree</string>
     <string name="not_now">Not now</string>
     <string name="tile_label">Lock</string>
-    <string name="locking_screen">Locking screen…</string>
-    <string name="accessibility_permission_required">Accessibility permission required</string>
+    <string name="accessibility_reconnect">In Accessibility, turn TapLock off and back on.</string>
+    <string name="lock_failed">Lock failed. Retry or toggle TapLock in Accessibility.</string>
+    <string name="accessibility_permission_required">Enable TapLock in Accessibility.</string>
     <string name="vibrate_on_lock" translatable="false">vibrate_on_lock</string>
     <string name="vibrate_on_lock_label">Vibrate on Lock</string>
     <string name="battery_optimization_description">If the widget stops working after a while, try disabling battery optimization for this app. This allows the accessibility service to run more reliably in the background.</string>

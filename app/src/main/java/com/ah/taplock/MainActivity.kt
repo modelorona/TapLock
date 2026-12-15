@@ -108,7 +108,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (intent?.action == "com.ah.taplock.LOCK_NOW") {
-            TapLockAccessibilityService.instance?.lockScreen()
+            TapLockAccessibilityService.requestLock(this)
             finish()
             return
         }
@@ -162,9 +162,12 @@ fun TapLockScreen(accessibilityEnabledOverride: Boolean? = null) {
 
     var showDialog by remember { mutableStateOf(false) }
 
-    var isAccessibilityEnabled by remember {
-        mutableStateOf(accessibilityEnabledOverride ?: isAccessibilityEnabled(context))
+    var accessibilityConfigured by remember {
+        mutableStateOf(accessibilityEnabledOverride ?: isAccessibilityConfigured(context))
     }
+
+    val isAccessibilityEnabled = accessibilityEnabledOverride ?: (TapLockAccessibilityService.instance != null)
+    val needsReconnect = accessibilityConfigured && !isAccessibilityEnabled
 
     var isAdvancedProtectionEnabled by remember {
         mutableStateOf(isAdvancedProtectionEnabled(context))
@@ -582,7 +585,7 @@ fun TapLockScreen(accessibilityEnabledOverride: Boolean? = null) {
             context.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
 
         val refreshAccessibilityState = {
-            isAccessibilityEnabled = accessibilityEnabledOverride ?: isAccessibilityEnabled(context)
+            accessibilityConfigured = accessibilityEnabledOverride ?: isAccessibilityConfigured(context)
         }
 
         // Advanced Protection Mode (Android 16+) blocks third-party accessibility services. Watch
@@ -619,7 +622,7 @@ fun TapLockScreen(accessibilityEnabledOverride: Boolean? = null) {
 
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                isAccessibilityEnabled = accessibilityEnabledOverride ?: isAccessibilityEnabled(context)
+                accessibilityConfigured = accessibilityEnabledOverride ?: isAccessibilityConfigured(context)
                 isAdvancedProtectionEnabled = isAdvancedProtectionEnabled(context)
                 val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
                 isBatteryOptimized = !pm.isIgnoringBatteryOptimizations(context.packageName)
@@ -888,7 +891,9 @@ fun TapLockScreen(accessibilityEnabledOverride: Boolean? = null) {
                 }
             }
 
-            val accessibilityHint = stringResource(R.string.accessibility_required_hint)
+            val accessibilityHint = stringResource(
+                if (needsReconnect) R.string.accessibility_reconnect else R.string.accessibility_required_hint
+            )
             val appWidgetManager = remember { AppWidgetManager.getInstance(context) }
             val widgetPinSupported = remember { appWidgetManager.isRequestPinAppWidgetSupported }
             val lockDelayKey = stringResource(R.string.lock_delay_ms)

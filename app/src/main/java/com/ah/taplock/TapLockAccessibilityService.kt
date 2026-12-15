@@ -5,6 +5,7 @@ import android.accessibilityservice.AccessibilityServiceInfo
 import android.accessibilityservice.GestureDescription
 import android.annotation.SuppressLint
 import android.app.KeyguardManager
+import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.graphics.BitmapFactory
@@ -27,6 +28,9 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import android.widget.ImageView
 import androidx.annotation.StringRes
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import kotlin.math.abs
 
@@ -38,8 +42,17 @@ class TapLockAccessibilityService : AccessibilityService() {
         private const val SYSTEM_UI_PACKAGE = "com.android.systemui"
         private const val FLOATING_BUTTON_ATTACH_TIMEOUT_MS = 2_000L
         @Suppress("StaticFieldLeak") // Intentional: cleared in onUnbind/onDestroy
-        var instance: TapLockAccessibilityService? = null
+        var instance by mutableStateOf<TapLockAccessibilityService?>(null)
             private set
+
+        fun requestLock(context: Context) {
+            val service = instance
+            if (service == null) {
+                TapLockFeedback.showAccessibilityRequired(context)
+            } else {
+                service.lockScreen()
+            }
+        }
     }
 
     private var statusBarOverlay: View? = null
@@ -105,7 +118,7 @@ class TapLockAccessibilityService : AccessibilityService() {
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
-        instance = null
+        if (instance === this) instance = null
         overlayStateHandler.removeCallbacks(refreshOverlayState)
         removeStatusBarOverlay()
         removeEdgeOverlays()
@@ -116,7 +129,7 @@ class TapLockAccessibilityService : AccessibilityService() {
     }
 
     override fun onDestroy() {
-        instance = null
+        if (instance === this) instance = null
         overlayStateHandler.removeCallbacks(refreshOverlayState)
         removeStatusBarOverlay()
         removeEdgeOverlays()
@@ -126,18 +139,10 @@ class TapLockAccessibilityService : AccessibilityService() {
         super.onDestroy()
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == Intent.ACTION_SCREEN_OFF) {
-            lockScreen()
+    private fun lockScreen() {
+        attemptLock(this, connected = instance === this) {
+            performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN)
         }
-        return super.onStartCommand(intent, flags, startId)
-    }
-
-    fun lockScreen() {
-        val prefs = getPrefs()
-        val count = prefs.getInt(getString(R.string.lock_count), 0)
-        prefs.edit { putInt(getString(R.string.lock_count), count + 1) }
-        performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN)
     }
 
     fun isForegroundAppExcludedNow(): Boolean {
@@ -1530,4 +1535,18 @@ class TapLockAccessibilityService : AccessibilityService() {
         return TapLockAppRules.sanitizeTrackedPackage(this, eventPackage)
             ?: currentForegroundPackage
     }
+}
+
+internal fun attemptLock(context: Context, connected: Boolean, performLock: () -> Boolean) {
+    if (!connected) {
+        TapLockFeedback.showAccessibilityRequired(context)
+        return
+    }
+    if (!performLock()) {
+        TapLockFeedback.showLockFailed(context)
+        return
+    }
+    val prefs = context.getSharedPreferences(context.getString(R.string.shared_pref_name), Context.MODE_PRIVATE)
+    val key = context.getString(R.string.lock_count)
+    prefs.edit { putInt(key, prefs.getInt(key, 0) + 1) }
 }

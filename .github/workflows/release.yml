@@ -78,12 +78,13 @@ jobs:
           [[ "${APP_CERT//:/}" =~ ^[[:xdigit:]]{64}$ ]]
           [[ "${UPLOAD_CERT//:/}" =~ ^[[:xdigit:]]{64}$ ]]
           SDK=$(sed -nE 's/^[[:space:]]*compileSdk = ([0-9]+)$/\1/p' app/build.gradle.kts)
-          [[ "$SDK" =~ ^[0-9]+$ ]]
+          MINOR=$(sed -nE 's/^[[:space:]]*compileSdkMinor = ([0-9]+)$/\1/p' app/build.gradle.kts)
+          [[ "$SDK" =~ ^[0-9]+$ && "$MINOR" =~ ^[0-9]+$ ]]
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
           test -n "$SDK_ROOT"
           # API 37 is published as the android-37.0 SDK package.
           "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" \
-            "platforms;android-$SDK.0" "build-tools;$ANDROID_BUILD_TOOLS"
+            "platforms;android-$SDK.$MINOR" "build-tools;$ANDROID_BUILD_TOOLS"
 
       - name: Read configured version and reject existing tags
         id: version

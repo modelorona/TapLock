@@ -33,8 +33,9 @@
     <string name="agree">Aceptar</string>
     <string name="not_now">Ahora no</string>
     <string name="tile_label">Bloquear</string>
-    <string name="locking_screen">Bloqueando pantalla…</string>
-    <string name="accessibility_permission_required">Permiso de accesibilidad requerido</string>
+    <string name="accessibility_reconnect">Desactiva y reactiva TapLock en Accesibilidad.</string>
+    <string name="lock_failed">Error al bloquear. Reintenta o reactiva TapLock en Accesibilidad.</string>
+    <string name="accessibility_permission_required">Activa TapLock en Accesibilidad.</string>
     <string name="vibrate_on_lock_label">Vibrar al bloquear</string>
     <string name="battery_optimization_description">Si el widget deja de funcionar después de un tiempo, prueba a desactivar la optimización de batería para esta app. Esto permite que el servicio de accesibilidad se ejecute de forma más fiable en segundo plano.</string>
     <string name="status_bar_mode_label">Barra de estado</string>

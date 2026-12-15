@@ -1,11 +1,10 @@
 package com.ah.taplock
 
-import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.ComponentName
 import android.content.Context
 import android.os.Build
 import android.security.advancedprotection.AdvancedProtectionManager
-import android.view.accessibility.AccessibilityManager
+import android.provider.Settings
 import androidx.annotation.RequiresApi
 import java.util.concurrent.Executor
 
@@ -49,15 +48,11 @@ fun unregisterAdvancedProtectionCallback(
     manager.unregisterAdvancedProtectionCallback(callback)
 }
 
-fun isAccessibilityEnabled(context: Context): Boolean {
-    val accessibilityManager =
-        context.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
-    val serviceComponent = ComponentName(context, TapLockAccessibilityService::class.java)
-
-    return accessibilityManager
-        .getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
-        .any { serviceInfo ->
-            val resolveInfo = serviceInfo.resolveInfo.serviceInfo
-            ComponentName(resolveInfo.packageName, resolveInfo.name) == serviceComponent
-        }
+// The Settings toggle can stay on after Android disconnects the service.
+fun isAccessibilityConfigured(context: Context): Boolean {
+    val component = ComponentName(context, TapLockAccessibilityService::class.java)
+    val enabled = Settings.Secure.getString(
+        context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+    ) ?: return false
+    return enabled.split(':').any { ComponentName.unflattenFromString(it) == component }
 }

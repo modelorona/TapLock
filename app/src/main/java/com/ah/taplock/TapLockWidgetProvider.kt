@@ -9,10 +9,8 @@ import android.content.Intent
 import android.graphics.BitmapFactory
 import android.os.Handler
 import android.os.Looper
-import android.util.Log
 import android.view.View
 import android.widget.RemoteViews
-import android.widget.Toast
 import java.io.File
 
 class TapLockWidgetProvider : AppWidgetProvider() {
@@ -121,21 +119,7 @@ class TapLockWidgetProvider : AppWidgetProvider() {
                 VibrationHelper.vibrate(context, VibrationHelper.fromPrefs(context))
             }
 
-            val lockRunnable = Runnable {
-                if (service != null) {
-                    Log.d("TapLock", "Widget: Using direct instance - fast path")
-                    service.lockScreen()
-                } else if (isAccessibilityEnabled(context)) {
-                    Log.d("TapLock", "Widget: Instance null - using slow startService path")
-                    Toast.makeText(context, R.string.locking_screen, Toast.LENGTH_SHORT).show()
-                    val accessibilityIntent = Intent(context, TapLockAccessibilityService::class.java)
-                    accessibilityIntent.action = Intent.ACTION_SCREEN_OFF
-                    context.startService(accessibilityIntent)
-                } else {
-                    TapLockFeedback.showAccessibilityRequired(context)
-                }
-            }
-
+            val lockRunnable = Runnable { TapLockAccessibilityService.requestLock(context) }
             val totalDelay = (if (vibrateOnLock) 100L else 0L) + lockDelay
             if (totalDelay > 0) {
                 Handler(Looper.getMainLooper()).postDelayed(lockRunnable, totalDelay)

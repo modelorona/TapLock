@@ -8,6 +8,7 @@ plugins {
 android {
     namespace = "com.ah.taplock"
     compileSdk = 37
+    compileSdkMinor = 2
 
     defaultConfig {
         applicationId = "com.ah.taplock"

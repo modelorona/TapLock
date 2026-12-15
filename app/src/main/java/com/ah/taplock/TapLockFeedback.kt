@@ -10,7 +10,16 @@ object TapLockFeedback {
     }
 
     fun showAccessibilityRequired(context: Context) {
-        toast(context, R.string.accessibility_permission_required, Toast.LENGTH_LONG)
+        val message = if (isAccessibilityConfigured(context)) {
+            R.string.accessibility_reconnect
+        } else {
+            R.string.accessibility_permission_required
+        }
+        toast(context, message, Toast.LENGTH_LONG)
+    }
+
+    fun showLockFailed(context: Context) {
+        toast(context, R.string.lock_failed, Toast.LENGTH_LONG)
     }
 
     fun showWidgetPinUnsupported(context: Context) {

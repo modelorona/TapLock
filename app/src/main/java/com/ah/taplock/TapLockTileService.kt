@@ -8,7 +8,6 @@ import android.os.Looper
 import android.provider.Settings
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
-import android.widget.Toast
 import androidx.core.content.edit
 
 class TapLockTileService : TileService() {
@@ -51,43 +50,33 @@ class TapLockTileService : TileService() {
         if (service != null) {
             val totalDelay = (if (vibrateOnLock) 100L else 0L) + lockDelay
             if (totalDelay > 0) {
-                Handler(Looper.getMainLooper()).postDelayed({ service.lockScreen() }, totalDelay)
+                Handler(Looper.getMainLooper()).postDelayed({ TapLockAccessibilityService.requestLock(this) }, totalDelay)
             } else {
-                service.lockScreen()
+                TapLockAccessibilityService.requestLock(this)
             }
         } else {
-            // Fallback checking if enabled
-            if (isAccessibilityEnabled(this)) {
-                // If instance is null but we think it's enabled, try starting it
-                // This might happen if the service was killed or hasn't bound yet
-                Toast.makeText(this, R.string.locking_screen, Toast.LENGTH_SHORT).show()
-                val accessibilityIntent = Intent(this, TapLockAccessibilityService::class.java)
-                accessibilityIntent.action = Intent.ACTION_SCREEN_OFF
-                startService(accessibilityIntent)
+            TapLockFeedback.showAccessibilityRequired(this)
+            val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            }
+            if (android.os.Build.VERSION.SDK_INT >= 34) {
+                val pendingIntent = PendingIntent.getActivity(
+                    this,
+                    0,
+                    intent,
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+                )
+                startActivityAndCollapse(pendingIntent)
             } else {
-                TapLockFeedback.showAccessibilityRequired(this)
-                val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                }
-                if (android.os.Build.VERSION.SDK_INT >= 34) {
-                    val pendingIntent = PendingIntent.getActivity(
-                        this,
-                        0,
-                        intent,
-                        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-                    )
-                    startActivityAndCollapse(pendingIntent)
-                } else {
-                    @Suppress("DEPRECATION", "StartActivityAndCollapseDeprecated")
-                    startActivityAndCollapse(intent)
-                }
+                @Suppress("DEPRECATION", "StartActivityAndCollapseDeprecated")
+                startActivityAndCollapse(intent)
             }
         }
     }
     
     private fun updateTileState() {
         qsTile?.let { tile ->
-            val isEnabled = isAccessibilityEnabled(this)
+            val isEnabled = TapLockAccessibilityService.instance != null || isAccessibilityConfigured(this)
 
             // STATE_INACTIVE is the correct state for a button that performs an action but doesn't have an on/off state.
             // It will appear white/grey (depending on theme) but not "highlighted/accented" like an active toggle.
