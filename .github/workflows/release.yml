@@ -297,7 +297,7 @@ jobs:
           sha256sum ./*.apk play-predicate.json apk.sigstore.json > SHA256SUMS
 
       - name: Publish GitHub release
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
         with:
           tag_name: ${{ steps.recovery.outputs.version || needs.submit_play.outputs.version }}
           # GitHub ignores this when the verified tag exists. Using the current
